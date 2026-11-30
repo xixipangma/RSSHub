@@ -2,6 +2,14 @@
 
 This is the durable, newest-first record of repository changes for agents maintaining this fork. Update it in the same commit as every repository change. Do not record secrets or private data.
 
+## 2026-11-30 — Add Sarvam AI full-text blog route (`/sarvam/blogs`)
+
+- **Summary:** Added a fork-only RSSHub route for Sarvam AI's blog (`https://www.sarvam.ai/blogs`) at `/sarvam/blogs`. Parses Sarvam's native `https://www.sarvam.ai/rss.xml` feed and fetches full-text `<article>` content per post with `cache.tryGet`, defaulting to 10 items and stripping `aside`, `script`, `style`, `noscript`, copy-link buttons, and `astro-island` metadata attributes.
+- **Affected files:** `lib/routes/sarvam/namespace.ts`, `lib/routes/sarvam/blogs.ts`, `internal_docs/changelog.md`.
+- **Rationale:** Sarvam AI's native `rss.xml` omits full article content and recent descriptions; enriching it in the fork provides a full-text feed without conflicting with upstream `DIYgod/RSSHub`.
+- **Verification:** Ran `oxfmt --check lib/routes/sarvam` (passed), `pnpm run vercel-build` (completed in 33.5s, `sarvam` registered in `assets/build/routes.js`), verified `rss-parser` and `sanitize-html` under `node --no-experimental-require-module`, and ran live handler test (`Sarvam AI Blog`, 10 items).
+- **Commit:** `feat(route/sarvam): add Sarvam AI full-text blog route`.
+
 ## 2026-11-30 — Sync upstream DIYgod/RSSHub (110 commits)
 
 - **Summary:** Synchronized 110 commits from `DIYgod/RSSHub:master` (`61f451228e..4412dc5892`), bringing in new routes (`stackoverflow-blog`, `hckrnews`, `supabase`, `chrome`, `techcrunch`, `liquidai`, `lmsys`, etc.), route fixes (`openai`, `deeplearning`, `twitter`, `theguardian`, `wallstreetcn`), performance improvements (`crypto.hash`, faster title trimming), and dependency updates.
