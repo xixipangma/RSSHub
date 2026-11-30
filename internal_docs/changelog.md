@@ -2,6 +2,27 @@
 
 This is the durable, newest-first record of repository changes for agents maintaining this fork. Update it in the same commit as every repository change. Do not record secrets or private data.
 
+## 2026-11-30 — Add Sarvam AI full-text blog route (`/sarvam/blogs`)
+
+- **Summary:** Added a fork-only RSSHub route for Sarvam AI's blog (`https://www.sarvam.ai/blogs`) at `/sarvam/blogs`. Parses Sarvam's native `https://www.sarvam.ai/rss.xml` feed and fetches full-text `<article>` content per post with `cache.tryGet`, defaulting to 10 items and stripping `aside`, `script`, `style`, `noscript`, copy-link buttons, and `astro-island` metadata attributes.
+- **Affected files:** `lib/routes/sarvam/namespace.ts`, `lib/routes/sarvam/blogs.ts`, `internal_docs/changelog.md`.
+- **Rationale:** Sarvam AI's native `rss.xml` omits full article content and recent descriptions; enriching it in the fork provides a full-text feed without conflicting with upstream `DIYgod/RSSHub`.
+- **Verification:** Ran `oxfmt --check lib/routes/sarvam` (passed), `pnpm run vercel-build` (completed in 33.5s, `sarvam` registered in `assets/build/routes.js`), verified `rss-parser` and `sanitize-html` under `node --no-experimental-require-module`, and ran live handler test (`Sarvam AI Blog`, 10 items).
+- **Commit:** `feat(route/sarvam): add Sarvam AI full-text blog route`.
+
+## 2026-11-30 — Sync upstream DIYgod/RSSHub (110 commits)
+
+- **Summary:** Synchronized 110 commits from `DIYgod/RSSHub:master` (`61f451228e..4412dc5892`), bringing in new routes (`stackoverflow-blog`, `hckrnews`, `supabase`, `chrome`, `techcrunch`, `liquidai`, `lmsys`, etc.), route fixes (`openai`, `deeplearning`, `twitter`, `theguardian`, `wallstreetcn`), performance improvements (`crypto.hash`, faster title trimming), and dependency updates.
+- **Affected files:** Core route files, `lib/utils/hash.ts`, `package.json`, `pnpm-lock.yaml`, `internal_docs/changelog.md`.
+- **Upstream revision range:** `61f451228e...4412dc5892` (110 commits).
+- **Conflicts resolved & retained fork invariants:**
+    - Resolved `pnpm-lock.yaml` conflict by taking upstream and running `pnpm install --ignore-scripts --no-frozen-lockfile`.
+    - Preserved `pnpm-workspace.yaml` overrides (`htmlparser2: '10.1.0'`, `'sanitize-html>htmlparser2': '10.1.0'`, `'rss-parser@3.13.0>entities': '7.0.1'`) and omitted global `dom-serializer` override.
+    - Preserved `package.json` (`engines.node: "^26.13.0"`, `scripts.prepare: "exit 0"`).
+    - Preserved `vercel.json`, `.npmrc`, and `.github/workflows/sync-fork.yml`.
+- **Verification:** Verified `pnpm install --ignore-scripts --no-frozen-lockfile` exits 0 and `entities@7.0.1` + `htmlparser2@10.1.0` remain locked in `pnpm-lock.yaml`.
+- **Commit:** `sync: merge 110 upstream commits from DIYgod/RSSHub:master`.
+
 ## 2026-11-27 — Pin rss-parser>entities to 7.0.1 to fix Vercel runtime ERR_REQUIRE_ESM
 
 - **Summary:** Pinned `'rss-parser@3.13.0>entities': '7.0.1'` in `pnpm-workspace.yaml` and updated `pnpm-lock.yaml`, resolving the HTTP 503 `ERR_REQUIRE_ESM` crash on routes using `rss-parser` (such as `/cloudflare/blog`) in Vercel's serverless Node.js runtime.
