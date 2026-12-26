@@ -15,7 +15,7 @@ import limitResponseSize from '@/utils/request-rewriter/limit-response-size';
 import { publicLookup, publicOnly as publicOnlyInterceptor } from '@/utils/request-rewriter/public-only';
 
 const limiter = new RateLimiterMemory({
-    points: 10,
+    points: config.requestMaxPerSecond,
     duration: 1,
     execEvenly: true,
 });
@@ -100,19 +100,6 @@ const getAgent = (minVersion?: SecureVersion, publicOnly?: boolean, ecdhCurve?: 
     return agent;
 };
 
-export const registerCustomHeader = async (headers: Iterable<[string, string]>) => {
-    if (process.env.NODE_ENV !== 'dev') {
-        return;
-    }
-    const { useRegisterRequest: registerRequest } = await import('node-network-devtools');
-    registerRequest((req) => {
-        for (const [key, value] of headers) {
-            req.requestHeaders[key] = value;
-        }
-        return req;
-    });
-};
-
 const wrappedFetch: typeof undici.fetch = async (
     input: RequestInfo,
     init?: RequestInit & {
@@ -163,10 +150,6 @@ const wrappedFetch: typeof undici.fetch = async (
     if (request.headers.get('x-prefer-proxy')) {
         isRetry = true;
         request.headers.delete('x-prefer-proxy');
-    }
-
-    if (config.enableRemoteDebugging) {
-        await registerCustomHeader(request.headers);
     }
 
     // proxy
