@@ -2,6 +2,19 @@
 
 This is the durable, newest-first record of repository changes for agents maintaining this fork. Update it in the same commit as every repository change. Do not record secrets or private data.
 
+## 2026-12-26 — Sync upstream DIYgod/RSSHub (558 commits)
+
+- **Summary:** Synchronized 558 commits from `DIYgod/RSSHub:master` (`4412dc5892..2b7d0f22a1`) onto dedicated branch `sync/upstream-2026-12-26`, incorporating upstream route updates, core improvements, and dependency upgrades (including `pnpm@12.29.0`, `hono@5.0.4`, `sanitize-html@2.19.0`, `patchright@1.66.1`, `typescript@7.1.2`).
+- **Affected files:** Core route/lib files, `package.json`, `pnpm-lock.yaml`, `internal_docs/changelog.md`.
+- **Upstream revision range:** `4412dc5892...2b7d0f22a1` (558 commits).
+- **Conflicts resolved & retained fork invariants:**
+    - Resolved `pnpm-lock.yaml` merge conflict by taking upstream and regenerating via `pnpm install --ignore-scripts --no-frozen-lockfile`.
+    - Preserved `pnpm-workspace.yaml` overrides (`htmlparser2: '10.1.0'`, `'sanitize-html>htmlparser2': '10.1.0'`, `'rss-parser@3.13.0>entities': '7.0.1'`) and omitted global `dom-serializer` override so `domutils@3.2.2` resolves to CommonJS `dom-serializer@2.0.0`.
+    - Preserved `package.json` (`engines.node: "^26.13.0"`, `scripts.prepare: "exit 0"`), accepting upstream `packageManager: "pnpm@12.29.0"`.
+    - Preserved `vercel.json` (`installCommand: "pnpm install --ignore-scripts --no-frozen-lockfile"`), `.npmrc` (`ignore-scripts=true`), `.github/workflows/sync-fork.yml` (`if: false`), `AGENTS.md`, and custom route `lib/routes/sarvam/*`.
+- **Verification:** Confirmed `pnpm install --ignore-scripts --no-frozen-lockfile` exits 0; verified `dom-serializer@2.0.0`, `entities@7.0.1`, and `htmlparser2@10.1.0` are locked in `pnpm-lock.yaml`; verified `require('rss-parser')` and `require('sanitize-html')` load cleanly under `node --no-experimental-require-module`. Local full `vercel-build` deferred to Vercel preview deployment on Node `^26.13.0` (local Node is `26.8.1`).
+- **Commit:** `sync: merge 558 upstream commits from DIYgod/RSSHub:master`.
+
 ## 2026-11-30 — Add Sarvam AI full-text blog route (`/sarvam/blogs`)
 
 - **Summary:** Added a fork-only RSSHub route for Sarvam AI's blog (`https://www.sarvam.ai/blogs`) at `/sarvam/blogs`. Parses Sarvam's native `https://www.sarvam.ai/rss.xml` feed and fetches full-text `<article>` content per post with `cache.tryGet`, defaulting to 10 items and stripping `aside`, `script`, `style`, `noscript`, copy-link buttons, and `astro-island` metadata attributes.

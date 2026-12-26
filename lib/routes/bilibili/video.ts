@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { FetchError } from 'ofetch';
 
 import { config } from '@/config';
 import InvalidParameterError from '@/errors/types/invalid-parameter';
@@ -10,6 +11,7 @@ import type { Page } from '@/utils/playwright';
 import { getPlaywrightPage } from '@/utils/playwright';
 import { parseDate, parseDuration } from '@/utils/time';
 
+import type { BilibiliWebDynamicResponse, Item2 } from './api-interface';
 import cache from './cache';
 import utils, { getVideoUrl } from './utils';
 
@@ -77,6 +79,7 @@ type BrowserResponse = Awaited<ReturnType<Page['waitForResponse']>>;
 const videoListApiPath = '/x/space/wbi/arc/search';
 const riskControlCode = -352;
 const videoListApiAttempts = 3;
+const pinnedPostTag = '置顶';
 const allowedBrowserRequestTypes = new Set(['document', 'script', 'xhr', 'fetch', 'image', 'font', 'stylesheet', 'other']);
 // A Worker's remote browser session runs out of memory after about 30 seconds on a page stuck in
 // Bilibili's risk control, so give up before that and return an error RSSHub can report.
@@ -84,6 +87,18 @@ const browserResponseTimeout = 20000;
 const browserCloseTimeout = 90000;
 
 const getErrorMessage = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
+
+// A FetchError quotes the full request URL, signed query and all, so only its origin goes into the
+// message that clients see
+const getPublicErrorMessage = (cause: unknown) => {
+    const message = getErrorMessage(cause);
+    if (!(cause instanceof FetchError) || !cause.request) {
+        return message;
+    }
+
+    const url = typeof cause.request === 'string' ? cause.request : cause.request.url;
+    return URL.canParse(url) ? message.replaceAll(url, () => new URL(url).origin) : message;
+};
 
 const isVideoListApiResponse = (response: BrowserResponse) => {
     const request = response.request();
@@ -210,6 +225,54 @@ async function fetchVideoListFromApi(uid: string): Promise<VideoListData> {
     return data.data;
 }
 
+// Skips the pinned post: it can be years old, and the feed would gain and lose it each time the route
+// switches between the dynamic feed and the video list API.
+const toVideoItem = (post: Item2): VideoItem | undefined => {
+    const author = post.modules.module_author;
+    const archive = post.modules.module_dynamic?.major?.archive;
+    if (post.type !== 'DYNAMIC_TYPE_AV' || !archive || !author?.pub_ts || post.modules.module_tag?.text === pinnedPostTag) {
+        return;
+    }
+
+    return {
+        aid: Number(archive.aid),
+        author: author.name,
+        bvid: archive.bvid,
+        comment: post.modules.module_stat?.comment?.count,
+        created: author.pub_ts,
+        description: archive.desc ?? '',
+        length: archive.duration_text ?? '',
+        pic: archive.cover,
+        title: archive.title,
+    };
+};
+
+// The uploads among the newest posts of the space's dynamic feed, where each upload is a post. Only
+// the first page is read, so it lists fewer uploads than the video list API, but the feed API needs
+// no WBI signature and its risk control lets Cloudflare Workers through at any hour, while the video
+// list API turns away almost every request from them from about 1 a.m. to 9 a.m. China time.
+async function fetchVideoListFromDynamicFeed(uid: string): Promise<VideoListData> {
+    const cookie = cache.getConfiguredCookie() ?? (await cache.getVisitorCookie());
+    const params = utils.addDmVerifyInfo(`offset=&host_mid=${uid}&platform=web&features=itemOpusStyle,listOnlyfans,opusBigCover,onlyfansVote`, utils.getDmImgList());
+    const response = await got(`https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?${params}`, {
+        headers: {
+            Referer: `https://space.bilibili.com/${uid}/`,
+            Cookie: cookie,
+        },
+    });
+    const data: BilibiliWebDynamicResponse = response.data;
+    if (data.code) {
+        throw new Error(`Got error code ${data.code} while fetching the dynamic feed: ${data.message}`);
+    }
+
+    const vlist = (data.data?.items ?? []).map((post) => toVideoItem(post)).filter((item) => item !== undefined);
+    if (vlist.length === 0) {
+        throw new Error('The first page of the dynamic feed has no uploads');
+    }
+
+    return { list: { vlist } };
+}
+
 // The uploads as the space page's search lists them, newest first. It needs no WBI signature, and
 // its risk control often lets through requests that the video list API turns away.
 async function fetchVideoListFromArchiveSearch(uid: string): Promise<VideoListData> {
@@ -283,20 +346,38 @@ async function fetchVideoListFromBrowser(uid: string): Promise<VideoListData> {
     }
 }
 
+// When every source fails, the error names each one's reason: the browser mode error alone (often a
+// missing browser) hides that the APIs were turned away, for example with a 412.
 async function getVideoList(uid: string): Promise<VideoListData> {
+    const failures: string[] = [];
+
     try {
         return await fetchVideoListFromApi(uid);
     } catch (error) {
-        logger.warn(`[bilibili/video] video list API failed, trying the upload search: ${error}`);
+        logger.warn(`[bilibili/video] video list API failed, trying the dynamic feed: ${error}`);
+        failures.push(`video list API: ${getPublicErrorMessage(error)}`);
+    }
+
+    try {
+        return await fetchVideoListFromDynamicFeed(uid);
+    } catch (error) {
+        logger.warn(`[bilibili/video] dynamic feed failed, trying the upload search: ${error}`);
+        failures.push(`dynamic feed: ${getPublicErrorMessage(error)}`);
     }
 
     try {
         return await fetchVideoListFromArchiveSearch(uid);
     } catch (error) {
         logger.warn(`[bilibili/video] upload search failed, falling back to browser mode: ${error}`);
+        failures.push(`upload search: ${getPublicErrorMessage(error)}`);
     }
 
-    return fetchVideoListFromBrowser(uid);
+    try {
+        return await fetchVideoListFromBrowser(uid);
+    } catch (error) {
+        failures.push(`browser mode: ${getPublicErrorMessage(error)}`);
+        throw new Error(`Failed to fetch the video list of user ${uid}; ${failures.join('; ')}`, { cause: error });
+    }
 }
 
 async function handler(ctx: Context) {
