@@ -2,6 +2,14 @@
 
 This is the durable, newest-first record of repository changes for agents maintaining this fork. Update it in the same commit as every repository change. Do not record secrets or private data.
 
+## 2026-12-27 — Add Vercel build-time CJS/ESM compatibility check
+
+- **Summary:** Added `scripts/check-vercel-cjs-compat.mjs` and wired it into `package.json`'s `vercel-build` script under `node --no-experimental-require-module` so Vercel builds fail before promoting to production if `rss-parser`, `sanitize-html`, `header-generator`, or `cheerio` regress with `ERR_REQUIRE_ESM`.
+- **Affected files:** `scripts/check-vercel-cjs-compat.mjs`, `package.json`, `internal_docs/changelog.md`.
+- **Rationale:** Past Vercel outages (`htmlparser2`/`dom-serializer`, `rss-parser>entities`, and `header-generator>zod`) all shared the same root cause: `ERR_REQUIRE_ESM` in Vercel's Node serverless runtime where `require(esm)` is disabled. Running this fast offline check inside `vercel-build` catches that entire class of regression at build time without external checks.
+- **Verification:** Verified `node --check scripts/check-vercel-cjs-compat.mjs` passed and `rss-parser` + `sanitize-html` passed under `node --no-experimental-require-module` (full local `header-generator`/`cheerio` check stalled on Google Drive `node_modules` I/O after `pnpm exec` triggered a sync); Vercel's PR preview build will run the full `vercel-build` check end-to-end.
+- **Commit:** `feat(vercel): add build-time CJS/ESM compatibility check`.
+
 ## 2026-12-27 — Patch header-generator@3.0.0 to fix Vercel ERR_REQUIRE_ESM & add Hermes smoke-test list
 
 - **Summary:** Added `patches/header-generator@3.0.0.patch` via `pnpm-workspace.yaml` `patchedDependencies` and updated `pnpm-lock.yaml` to replace `header-generator@3.0.0`'s dynamic `require(esm)` calls (`zod` and `@apify/validations`) with static ESM imports, resolving the HTTP 503 `ERR_REQUIRE_ESM` outage across all 18 Hermes endpoints after PR #4. Also documented the 18 required Hermes endpoints in `AGENTS.md` under `Production smoke tests (Hermes endpoints)`.

@@ -53,7 +53,7 @@
         "start": "cross-env NODE_ENV=production NODE_OPTIONS='--max-http-header-size=32768' node dist/index.mjs",
         "test": "npm run format:check && npm run vitest:coverage",
         "typecheck": "tsc --noEmit",
-        "vercel-build": "npm run build:routes && tsdown --config ./tsdown-vercel.config.ts",
+        "vercel-build": "npm run build:routes && tsdown --config ./tsdown-vercel.config.ts && node --no-experimental-require-module scripts/check-vercel-cjs-compat.mjs",
         "vitest": "cross-env NODE_ENV=test vitest",
         "vitest:coverage": "cross-env NODE_ENV=test vitest --coverage.enabled --reporter=junit",
         "vitest:fullroutes": "cross-env NODE_ENV=test FULL_ROUTES_TEST=true vitest --reporter=json --reporter=default --outputFile=\"./assets/build/test-full-routes.json\" lib/app.test.ts",
