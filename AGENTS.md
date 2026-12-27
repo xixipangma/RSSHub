@@ -30,6 +30,33 @@ Keep this fork reasonably current with DIYgod/RSSHub while preserving fork-speci
 - Validate affected RSS route examples against their live sources where practical, and ensure Hermes-required feeds remain available after an upstream sync.
 - Follow upstream RSSHub conventions unless they conflict with a documented fork requirement below.
 
+## Production smoke tests (Hermes endpoints)
+
+After any change to this fork (especially upstream syncs, dependency/lockfile changes, or Vercel config changes), verify that **every** Hermes-required endpoint below returns HTTP 200 with valid RSS/Atom items on the deployed Vercel instance (prefer the PR's Vercel preview URL before merging to `master`, then re-check production after merge):
+
+- `/anthropic/news`
+- `/anthropic/engineering`
+- `/anthropic/research`
+- `/claude/blog`
+- `/claude/code/changelog`
+- `/cursor/changelog`
+- `/cursor/blog`
+- `/deepseek/news`
+- `/huggingface/blog`
+- `/cohere/blog`
+- `/hackernews/front`
+- `/hackernews/news`
+- `/hackernews/show`
+- `/cloudflare/blog`
+- `/uber/blog`
+- `/mistral/news`
+- `/google/research`
+- `/meta/ai/blog`
+
+Base production URL: `https://rsshub-phi-six.vercel.app`.
+
+When checking a PR preview URL, pass the same 18 paths against the preview deployment host (not `rsshub-phi-six.vercel.app`) to catch runtime regressions such as `ERR_REQUIRE_ESM` before merging into `master`.
+
 ## Internal change log
 
 - Record every repository change in `internal_docs/changelog.md` in the same commit as the changed files. This is the durable handoff context for future agents.
