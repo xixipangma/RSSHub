@@ -2,6 +2,14 @@
 
 This is the durable, newest-first record of repository changes for agents maintaining this fork. Update it in the same commit as every repository change. Do not record secrets or private data.
 
+## 2026-12-27 — Patch header-generator@3.0.0 to fix Vercel ERR_REQUIRE_ESM & add Hermes smoke-test list
+
+- **Summary:** Added `patches/header-generator@3.0.0.patch` via `pnpm-workspace.yaml` `patchedDependencies` and updated `pnpm-lock.yaml` to replace `header-generator@3.0.0`'s dynamic `require(esm)` calls (`zod` and `@apify/validations`) with static ESM imports, resolving the HTTP 503 `ERR_REQUIRE_ESM` outage across all 18 Hermes endpoints after PR #4. Also documented the 18 required Hermes endpoints in `AGENTS.md` under `Production smoke tests (Hermes endpoints)`.
+- **Affected files:** `patches/header-generator@3.0.0.patch`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `AGENTS.md`, `internal_docs/changelog.md`.
+- **Rationale:** Upstream PR #4 upgraded `header-generator` from `2.1.90` (CJS) to `3.0.0` (ESM). `header-generator@3.0.0/header-generator.js` called `require(fileURLToPath(import.meta.resolve('zod')))` and `require('@apify/validations')`, both ESM-only packages, causing `ERR_REQUIRE_ESM` on Vercel's Node serverless runtime (`--no-experimental-require-module`). Switching to static ESM `import { z } from 'zod'` and `import { parseArgument } from '@apify/validations'` preserves `header-generator@3.0.0` validation and the shared `zod` instance while eliminating `require(esm)`.
+- **Verification:** Reproduced `ERR_REQUIRE_ESM` locally under `node --no-experimental-require-module` for both `zod@4.6.7/index.js` and `@apify/validations@1.1.4/index.js`; confirmed all 18 production endpoints currently return HTTP 503; verified `git apply --check` and `node --input-type=module --check` on the patched `header-generator.js`; verified `browserslist` remains CommonJS; ran `pnpm install --ignore-scripts --no-frozen-lockfile --lockfile-only --prefer-offline` (119ms, recorded `patch_hash` cleanly with no unrelated lockfile changes). Will verify all 18 endpoints against the Vercel preview deployment before merging.
+- **Commit:** `fix(vercel): patch header-generator@3.0.0 to use static ESM imports`.
+
 ## 2026-12-26 — Sync upstream DIYgod/RSSHub (558 commits)
 
 - **Summary:** Synchronized 558 commits from `DIYgod/RSSHub:master` (`4412dc5892..2b7d0f22a1`) onto dedicated branch `sync/upstream-2026-12-26`, incorporating upstream route updates, core improvements, and dependency upgrades (including `pnpm@12.29.0`, `hono@5.0.4`, `sanitize-html@2.19.0`, `patchright@1.66.1`, `typescript@7.1.2`).

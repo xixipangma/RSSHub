@@ -202,6 +202,7 @@ overrides:
   side-channel: npm:@nolyfill/side-channel@^1
 
 patchedDependencies:
+  header-generator@3.0.0: 5ecc79d7f3764629887a0b718574dba0caf6c2495c0c9eca66b40749d4ca3239
   rss-parser@3.13.0: d3b437d9ea808e15477c5ecaa98ac5d051d806ee6809e75e30d27200308a0a6f
 
 importers:
@@ -303,7 +304,7 @@ importers:
         version: 10.1.4(supports-color@10.2.2)
       header-generator:
         specifier: 3.0.0
-        version: 3.0.0
+        version: 3.0.0(patch_hash=5ecc79d7f3764629887a0b718574dba0caf6c2495c0c9eca66b40749d4ca3239)
       hono:
         specifier: 5.0.4
         version: 5.0.4
@@ -8996,7 +8997,7 @@ snapshots:
 
   he@1.2.0: {}
 
-  header-generator@3.0.0:
+  header-generator@3.0.0(patch_hash=5ecc79d7f3764629887a0b718574dba0caf6c2495c0c9eca66b40749d4ca3239):
     dependencies:
       '@apify/validations': 1.1.4
       browserslist: 4.29.6

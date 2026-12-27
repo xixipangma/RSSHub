@@ -39,4 +39,5 @@ overrides:
     side-channel: 'npm:@nolyfill/side-channel@^1'
 
 patchedDependencies:
+    'header-generator@3.0.0': patches/header-generator@3.0.0.patch
     'rss-parser@3.13.0': patches/rss-parser@3.13.0.patch
